@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق AES للتشفير</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>تطبيق AES للتشفير وفك التشفير</h1>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('encrypt')">التشفير</div>
+            <div class="tab" onclick="switchTab('decrypt')">فك التشفير</div>
+        </div>
+        
+        <div id="encrypt-tab" class="tab-content active">
+            <div class="input-group">
+                <label for="encrypt-key">مفتاح التشفير (16 حرفًا):</label>
+                <input type="text" id="encrypt-key" placeholder="أدخل المفتاح هنا">
+            </div>
+            <div class="input-group">
+                <label for="plaintext">النص الأصلي:</label>
+                <textarea id="plaintext" placeholder="أدخل النص الذي تريد تشفيره هنا"></textarea>
+            </div>
+            # اذا حدث ضغط على الزر يحدث استدعاء داله التشفير 
+            <button onclick="encrypt()">تشفير</button>
+            <div class="result">
+                <strong>النص المشفر:</strong>
+                <div id="encrypted-result"></div>
+            </div>
+        </div>
+        
+        <div id="decrypt-tab" class="tab-content">
+            <div class="input-group">
+                <label for="decrypt-key">مفتاح فك التشفير (16 حرفًا):</label>
+                <input type="text" id="decrypt-key" placeholder="أدخل المفتاح هنا">
+            </div>
+            <div class="input-group">
+                <label for="ciphertext">النص المشفر:</label>
+                <textarea id="ciphertext" placeholder="أدخل النص المشفر هنا"></textarea>
+            </div>
+            <button onclick="decrypt()">فك التشفير</button>
+            <div class="result">
+                <strong>النص الأصلي:</strong>
+                <div id="decrypted-result"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tabName) {
+            // إخفاء جميع المحتويات
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // إلغاء تنشيط جميع الألسنة
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // إظهار المحتوى المحدد
+            document.getElementById(tabName + '-tab').classList.add('active');
+            
+            // تنشيط اللسان المحدد
+            document.querySelector(`.tab[onclick="switchTab('${tabName}')"]`).classList.add('active');
+        }
+        
+        function encrypt() {
+            const key = document.getElementById('encrypt-key').value;
+            const plaintext = document.getElementById('plaintext').value;
+            
+            if (!key || !plaintext) {
+                alert('يرجى ملء جميع الحقول');
+                return;
+            }
+            
+            if (key.length !== 16) {
+                alert('يجب أن يكون طول المفتاح 16 حرفًا');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('key', key);
+            formData.append('plaintext', plaintext);
+            
+            fetch('/encrypt', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('encrypted-result').textContent = data.encrypted;
+                } else {
+                    alert('خطأ في التشفير: ' + data.error);
+                }
+            })
+            .catch(error => {
+                alert('خطأ في الاتصال: ' + error);
+            });
+        }
+        
+        function decrypt() {
+            const key = document.getElementById('decrypt-key').value;
+            const ciphertext = document.getElementById('ciphertext').value;
+            
+            if (!key || !ciphertext) {
+                alert('يرجى ملء جميع الحقول');
+                return;
+            }
+            
+            if (key.length !== 16) {
+                alert('يجب أن يكون طول المفتاح 16 حرفًا');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('key', key);
+            formData.append('ciphertext', ciphertext);
+            
+            fetch('/decrypt', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('decrypted-result').textContent = data.decrypted;
+                } else {
+                    alert('خطأ في فك التشفير: ' + data.error);
+                }
+            })
+            .catch(error => {
+                alert('خطأ في الاتصال: ' + error);
+            });
+        }
+    </script>
+</body>
+</html>
